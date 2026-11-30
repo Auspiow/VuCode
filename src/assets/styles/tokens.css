@@ -1,0 +1,68 @@
+:root {
+  /* ==================== Typography ==================== */
+
+  --font-heading: 'DM Serif Text', Georgia, serif;
+  --font-editorial: 'IM Fell English', Georgia, serif;
+  --font-body: 'JetBrains Mono Variable', monospace;
+  --font-code: var(--font-body);
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 18px;
+  --text-xl: 28px;
+  --text-display: 56px;
+  --text-subtitle: 24px;
+
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+
+  --leading-normal: 1.6;
+  --leading-tight: 1.1;
+  --leading-code: 24px;
+
+  --tracking-tight: -0.025em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.06em;
+
+  /* ==================== Colors ==================== */
+
+  --color-bg: #121212;
+  --color-surface: #191919;
+  --color-hover: #242424;
+  --color-border: #2a2a2a;
+
+  --color-text: #e1e9e5;
+  --color-text-muted: #939b96;
+
+  --color-primary: #42b883;
+  --color-selected-bg: #20332a;
+  --color-selected-text: #8ed3ac;
+
+  /* ==================== Spacing ==================== */
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  /* ==================== Radius ==================== */
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  /* ==================== Layout ==================== */
+
+  --layout-max-width: 1440px;
+  --sidebar-width: 280px;
+  --viewer-min-height: 500px;
+
+  /* ==================== Motion ==================== */
+
+  --transition-fast: 150ms ease;
+}

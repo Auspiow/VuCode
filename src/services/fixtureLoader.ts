@@ -3,7 +3,7 @@ import type { SourceProject } from '../types/project'
 const FIXTURE_PREFIX = '../../fixtures/example-vue/'
 
 const modules = import.meta.glob<string>(
-  '../../fixtures/example-vue/src/**/*.{ts,js,vue,css,json}',
+  '../../fixtures/example-vue/src/**/*.{ts,js,vue,css,json,html,md}',
   {
     query: '?raw',
     import: 'default',

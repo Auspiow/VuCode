@@ -9,7 +9,6 @@ import { loadFixtureProject } from './services/fixtureLoader'
 
 const demoProject = loadFixtureProject()
 
-// 原始状态
 const selectedPath = ref(
   demoProject.files.find((file) => file.path === demoProject.entry)?.path ??
     demoProject.files[0]?.path ??
@@ -18,7 +17,6 @@ const selectedPath = ref(
 
 const keyword = ref('')
 
-// 派生状态
 const selectedFile = computed(() =>
   demoProject.files.find((file) => file.path === selectedPath.value),
 )
@@ -27,7 +25,6 @@ const filteredFiles = computed(() =>
   demoProject.files.filter(({ path }) => path.toLowerCase().includes(keyword.value.toLowerCase())),
 )
 
-// 用户交互
 function selectFile(path: string) {
   selectedPath.value = path
 }
@@ -59,41 +56,36 @@ function selectFile(path: string) {
   </main>
 </template>
 
-<style>
-:root {
-  font-family: Inter, system-ui, sans-serif;
-  color: #e6edf3;
-  background: #0d1117;
-}
-
-body {
-  margin: 0;
-}
-
-* {
-  box-sizing: border-box;
-}
-
+<style scoped>
 .app {
-  max-width: 1440px;
+  max-width: var(--layout-max-width);
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--space-6);
 }
 
 .project-info {
-  padding: 15px 0;
-  border-bottom: 1px solid #30363d;
+  padding: var(--space-5) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.project-info h2 {
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-tight);
 }
 
 .project-info p {
-  color: #8b949e;
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
 }
 
 .workspace {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
-  gap: 20px;
-  padding: 24px 0;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  gap: var(--space-5);
+  padding: var(--space-5) 0;
   align-items: start;
 }
 
@@ -103,23 +95,33 @@ body {
 
 .search-input {
   width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #30363d;
-  border-radius: 6px;
-  background: #161b22;
-  color: #e6edf3;
-  outline: none;
+  padding: var(--space-3);
+  margin-bottom: var(--space-5);
+
+  background: var(--color-surface);
+  color: var(--color-text);
+
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+
+  font-size: var(--text-xs);
+
+  transition: border-color var(--transition-fast);
 }
 
 .search-input:focus {
-  border-color: #42b883;
+  border-color: var(--color-primary);
 }
 
 .search-input::placeholder {
-  color: #6e7681;
+  color: var(--color-text-muted);
 }
 
 @media (max-width: 768px) {
+  .app {
+    padding: 0 var(--space-4);
+  }
+
   .workspace {
     grid-template-columns: minmax(0, 1fr);
   }

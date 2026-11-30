@@ -1,29 +1,81 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
+
 import type { SourceFile } from '../types/project'
+import { highlightFile, getFileLanguage, type CodeToken } from '../services/syntaxHighlighter'
 
 const props = defineProps<{
   file: SourceFile | undefined
 }>()
 
-const lines = computed(() => props.file?.content.split('\n') ?? [])
+// 普通源码，用于高亮完成之前或高亮失败时展示
+const plainLines = computed<CodeToken[][]>(
+  () => props.file?.content.split(/\r\n?|\n/).map((content) => [{ content }]) ?? [],
+)
+
+// 语法高亮后的 token
+const highlightedLines = shallowRef<CodeToken[][] | null>(null)
+
+// 最终渲染的数据
+const lines = computed(() => highlightedLines.value ?? plainLines.value)
+
+// 当前文件的语言
+const language = computed(() => (props.file ? getFileLanguage(props.file.path) : 'text'))
+
+// 当文件发生变化时，重新执行语法高亮
+watch(
+  () => props.file,
+  async (file, _, onCleanup) => {
+    highlightedLines.value = null
+
+    if (!file) return
+
+    let cancelled = false
+
+    onCleanup(() => {
+      cancelled = true
+    })
+
+    try {
+      const tokens = await highlightFile(file)
+
+      if (!cancelled) {
+        highlightedLines.value = tokens
+      }
+    } catch (error) {
+      console.warn('Syntax highlighting failed:', error)
+    }
+  },
+  { immediate: true },
+)
 </script>
 
 <template>
   <section class="code-viewer">
     <template v-if="file">
       <header class="viewer-header">
-        <span>{{ file.path }}</span>
-        <span class="line-count"> {{ lines.length }} lines </span>
+        <span class="file-path">{{ file.path }}</span>
+
+        <div class="viewer-meta">
+          <span>{{ language }}</span>
+          <span>{{ lines.length }} lines</span>
+        </div>
       </header>
 
       <div class="code-body">
         <div v-for="(line, index) in lines" :key="index" class="code-line">
-          <span class="line-number">
+          <span class="line-number" aria-hidden="true">
             {{ index + 1 }}
           </span>
 
-          <code>{{ line }}</code>
+          <code class="line-content"
+            ><span
+              v-for="(token, tokenIndex) in line"
+              :key="tokenIndex"
+              :style="{ color: token.color }"
+              >{{ token.content }}</span
+            ></code
+          >
         </div>
       </div>
     </template>
@@ -35,62 +87,100 @@ const lines = computed(() => props.file?.content.split('\n') ?? [])
 <style scoped>
 .code-viewer {
   min-width: 0;
-  min-height: 500px;
-  background: #0d1117;
-  border: 1px solid #30363d;
-  border-radius: 8px;
+  min-height: var(--viewer-min-height);
+
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+
   overflow: hidden;
 }
 
 .viewer-header {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 16px;
-  background: #161b22;
-  border-bottom: 1px solid #30363d;
-  font-family: monospace;
-  font-size: 13px;
+  align-items: center;
+  gap: var(--space-4);
+
+  padding: var(--space-3) var(--space-4);
+
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+
+  font-family: var(--font-code);
+  font-size: var(--text-xs);
 }
 
-.line-count {
-  color: #8b949e;
+.file-path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viewer-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
   flex-shrink: 0;
+
+  color: var(--color-text-muted);
 }
 
 .code-body {
-  padding: 16px 0;
-  overflow-x: auto;
+  padding: var(--space-4) 0;
+  overflow: auto;
+  max-height: 70vh;
 }
 
 .code-line {
   display: flex;
   min-width: max-content;
-  min-height: 24px;
-  line-height: 24px;
-  font-family: monospace;
-  font-size: 13px;
+  min-height: var(--leading-code);
+
+  font-family: var(--font-code);
+  font-size: var(--text-sm);
+  line-height: var(--leading-code);
 }
 
 .line-number {
-  width: 48px;
+  width: 52px;
   flex-shrink: 0;
-  padding-right: 16px;
+  padding-right: var(--space-4);
+
   text-align: right;
-  color: #6e7681;
+  color: var(--color-text-muted);
+
+  font-variant-numeric: tabular-nums;
   user-select: none;
 }
 
-code {
-  padding-right: 16px;
+.line-content {
+  padding-right: var(--space-5);
+
+  color: var(--color-text);
   white-space: pre;
-  color: #e6edf3;
+  tab-size: 2;
+
+  font-family: var(--font-code);
 }
 
 .empty-state {
   display: grid;
-  min-height: 500px;
+  min-height: var(--viewer-min-height);
   place-items: center;
-  color: #8b949e;
+
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 600px) {
+  .viewer-meta {
+    gap: var(--space-2);
+  }
+
+  .viewer-meta span:first-child {
+    display: none;
+  }
 }
 </style>

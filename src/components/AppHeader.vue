@@ -7,24 +7,35 @@ defineProps<{
 
 <template>
   <header class="app-header">
-    <h1>{{ title }}</h1>
-    <p>{{ description }}</p>
+    <h1 class="brand-title">{{ title }}</h1>
+    <p class="brand-tagline">{{ description }}</p>
   </header>
 </template>
 
 <style scoped>
 .app-header {
-  padding: 24px 0;
-  border-bottom: 1px solid #30363d;
+  padding: var(--space-6) 0 var(--space-5);
+  border-bottom: 1px solid var(--color-border);
 }
 
-h1 {
-  margin: 0;
-  color: #42b883;
+.brand-title {
+  font-family: var(--font-heading);
+  font-size: var(--text-display);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-tight);
+  letter-spacing: var(--tracking-tight);
+  color: var(--color-text);
 }
 
-p {
-  margin: 8px 0 0;
-  color: #8b949e;
+.brand-tagline {
+  margin-top: var(--space-2);
+
+  font-family: var(--font-editorial);
+  font-size: var(--text-subtitle);
+  font-weight: var(--weight-regular);
+  font-style: italic;
+  line-height: 1.4;
+
+  color: var(--color-text-muted);
 }
 </style>
