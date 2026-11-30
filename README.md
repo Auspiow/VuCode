@@ -1,6 +1,14 @@
 # VuCode
 
-This template should help get you started developing with Vue 3 in Vite.
+> Currently in the process of design and implementation
+
+**Learn Vue by building something real.**
+
+VuCode is an open-source example project designed to help developers learn Vue, Vite, TypeScript, and modern frontend architecture by building an interactive source code explorer.
+
+Rather than following isolated tutorials or building another Todo app, VuCode explores frontend development through a meaningful, evolving application.
+
+The goal is to make VuCode both a functional application and a practical learning resource for developers getting started with the modern Vue ecosystem.
 
 ## Recommended IDE Setup
 
