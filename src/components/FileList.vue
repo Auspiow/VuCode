@@ -3,6 +3,11 @@ import type { SourceFile } from '../types/project'
 
 defineProps<{
   files: SourceFile[]
+  selectedPath: string
+}>()
+
+const emit = defineEmits<{
+  select: [path: string]
 }>()
 </script>
 
@@ -14,12 +19,14 @@ defineProps<{
     </div>
 
     <ul>
-      <li
-        v-for="file in files"
-        :key="file.path"
-        class="file-item"
-      >
-        {{ file.path }}
+      <li v-for="file in files" :key="file.path">
+        <button
+          class="file-item"
+          :class="{ active: file.path === selectedPath }"
+          @click="emit('select', file.path)"
+        >
+          {{ file.path }}
+        </button>
       </li>
     </ul>
   </section>
@@ -27,7 +34,7 @@ defineProps<{
 
 <style scoped>
 .file-list {
-  padding: 20px 0;
+  min-width: 0;
 }
 
 .file-list-header {
@@ -36,9 +43,13 @@ defineProps<{
   align-items: center;
 }
 
+.file-list-header h2 {
+  font-size: 16px;
+}
+
 .file-list-header span {
   color: #8b949e;
-  font-size: 14px;
+  font-size: 12px;
 }
 
 ul {
@@ -47,15 +58,28 @@ ul {
 }
 
 .file-item {
+  display: block;
+  width: 100%;
   padding: 12px;
   margin-bottom: 6px;
   background: #161b22;
   border: 1px solid #30363d;
   border-radius: 6px;
+  color: #e6edf3;
   font-family: monospace;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background 0.15s;
 }
 
 .file-item:hover {
   background: #21262d;
+}
+
+.file-item.active {
+  background: #42b88318;
+  border-color: #42b883;
+  color: #42b883;
 }
 </style>
