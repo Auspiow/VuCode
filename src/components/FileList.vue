@@ -1,14 +1,21 @@
 <script setup lang="ts">
-import type { SourceFile } from '../types/project'
+import { computed } from 'vue'
 
-defineProps<{
+import type { SourceFile } from '../types/project'
+import { buildFileTree } from '../services/fileTreeBuilder'
+import FileTreeNode from './FileTreeNode.vue'
+
+const props = defineProps<{
   files: SourceFile[]
   selectedPath: string
+  searching: boolean
 }>()
 
 const emit = defineEmits<{
   select: [path: string]
 }>()
+
+const tree = computed(() => buildFileTree(props.files))
 </script>
 
 <template>
@@ -18,20 +25,18 @@ const emit = defineEmits<{
       <span>{{ files.length }} files</span>
     </div>
 
-    <ul>
-      <li v-for="file in files" :key="file.path">
-        <button
-          class="file-item"
-          :class="{ active: file.path === selectedPath }"
-          @click="emit('select', file.path)"
-          :aria-current="file.path === selectedPath ? 'true' : undefined"
-        >
-          {{ file.path }}
-        </button>
-      </li>
+    <ul v-if="tree.length > 0" class="tree-root">
+      <FileTreeNode
+        v-for="node in tree"
+        :key="node.path"
+        :node="node"
+        :selected-path="selectedPath"
+        :searching="searching"
+        @select="emit('select', $event)"
+      />
     </ul>
 
-    <p v-if="files.length === 0" class="empty-state">No matching files.</p>
+    <p v-else class="empty-state">No matching files.</p>
   </section>
 </template>
 
@@ -63,7 +68,7 @@ const emit = defineEmits<{
   font-size: var(--text-xs);
 }
 
-ul {
+.tree-root {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -71,39 +76,6 @@ ul {
   margin: 0;
   padding: 0;
   list-style: none;
-}
-
-.file-item {
-  display: block;
-  width: 100%;
-
-  padding: var(--space-2) var(--space-3);
-
-  background: transparent;
-  color: var(--color-text);
-
-  border: 0;
-  border-left: 2px solid transparent;
-  border-radius: var(--radius-sm);
-
-  font-family: var(--font-code);
-  font-size: var(--text-xs);
-  text-align: left;
-  overflow-wrap: anywhere;
-
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.file-item:hover {
-  background: var(--color-hover);
-}
-
-.file-item.active {
-  background: var(--color-selected-bg);
-  color: var(--color-selected-text);
-  border-left-color: var(--color-primary);
 }
 
 .empty-state {

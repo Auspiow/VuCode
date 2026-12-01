@@ -40,6 +40,10 @@
   --color-selected-bg: #20332a;
   --color-selected-text: #8ed3ac;
 
+  /* File Explorer */
+  --color-icon-folder: #baa783;
+  --color-icon-file: #7f9aaf;
+
   /* ==================== Spacing ==================== */
 
   --space-1: 4px;

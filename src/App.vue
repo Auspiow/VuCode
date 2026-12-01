@@ -21,8 +21,10 @@ const selectedFile = computed(() =>
   demoProject.files.find((file) => file.path === selectedPath.value),
 )
 
+const normalizedKeyword = computed(() => keyword.value.trim().toLowerCase())
+
 const filteredFiles = computed(() =>
-  demoProject.files.filter(({ path }) => path.toLowerCase().includes(keyword.value.toLowerCase())),
+  demoProject.files.filter(({ path }) => path.toLowerCase().includes(normalizedKeyword.value)),
 )
 
 function selectFile(path: string) {
@@ -48,7 +50,12 @@ function selectFile(path: string) {
           aria-label="Search files"
         />
 
-        <FileList :files="filteredFiles" :selected-path="selectedPath" @select="selectFile" />
+        <FileList
+          :files="filteredFiles"
+          :selected-path="selectedPath"
+          :searching="normalizedKeyword.length > 0"
+          @select="selectFile"
+        />
       </aside>
 
       <CodeViewer :file="selectedFile" />
