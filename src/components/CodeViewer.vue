@@ -8,21 +8,16 @@ const props = defineProps<{
   file: SourceFile | undefined
 }>()
 
-// 普通源码，用于高亮完成之前或高亮失败时展示
 const plainLines = computed<CodeToken[][]>(
   () => props.file?.content.split(/\r\n?|\n/).map((content) => [{ content }]) ?? [],
 )
 
-// 语法高亮后的 token
 const highlightedLines = shallowRef<CodeToken[][] | null>(null)
 
-// 最终渲染的数据
 const lines = computed(() => highlightedLines.value ?? plainLines.value)
 
-// 当前文件的语言
 const language = computed(() => (props.file ? getFileLanguage(props.file.path) : 'text'))
 
-// 当文件发生变化时，重新执行语法高亮
 watch(
   () => props.file,
   async (file, _, onCleanup) => {
