@@ -1,5 +1,5 @@
 :root {
-  /* ==================== Typography ==================== */
+  /* Typography */
 
   --font-heading: 'DM Serif Text', Georgia, serif;
   --font-editorial: 'IM Fell English', Georgia, serif;
@@ -26,7 +26,7 @@
   --tracking-normal: 0;
   --tracking-wide: 0.06em;
 
-  /* ==================== Colors ==================== */
+  /* Colors */
 
   --color-bg: #121212;
   --color-surface: #191919;
@@ -44,7 +44,7 @@
   --color-icon-folder: #baa783;
   --color-icon-file: #7f9aaf;
 
-  /* ==================== Spacing ==================== */
+  /* Spacing */
 
   --space-1: 4px;
   --space-2: 8px;
@@ -54,19 +54,24 @@
   --space-6: 32px;
   --space-7: 48px;
 
-  /* ==================== Radius ==================== */
+  /* Radius */
 
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
 
-  /* ==================== Layout ==================== */
+  /* Layout */
 
   --layout-max-width: 1440px;
   --sidebar-width: 280px;
   --viewer-min-height: 500px;
 
-  /* ==================== Motion ==================== */
+  /* Motion */
 
   --transition-fast: 150ms ease;
+
+  /* Icon Sizes */
+  --size-file-icon: 18px;
+  --size-folder-icon: 18px;
+  --size-tree-chevron: 12px;
 }

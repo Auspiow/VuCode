@@ -3,7 +3,8 @@ import { ref, computed } from 'vue'
 
 import type { FileTreeNode as TreeNode } from '../types/project'
 
-import { ChevronRight, ChevronDown, Folder, FolderOpen, FileCode } from '@lucide/vue'
+import { ChevronRight, ChevronDown, Folder, FolderOpen } from '@lucide/vue'
+import FileIcon from './FileIcon.vue'
 
 const props = defineProps<{
   node: TreeNode
@@ -68,7 +69,7 @@ function toggleDirectory() {
     >
       <span class="tree-chevron-spacer" aria-hidden="true"></span>
 
-      <FileCode class="tree-icon file-icon" aria-hidden="true" />
+      <FileIcon :path="node.path" />
 
       <span class="node-name">
         {{ node.name }}
@@ -116,8 +117,8 @@ function toggleDirectory() {
 
 .tree-chevron,
 .tree-chevron-spacer {
-  width: var(--space-3);
-  height: var(--space-3);
+  width: var(--size-tree-chevron);
+  height: var(--size-tree-chevron);
   flex-shrink: 0;
 }
 
@@ -127,22 +128,14 @@ function toggleDirectory() {
 }
 
 .tree-icon {
-  width: var(--space-4);
-  height: var(--space-4);
+  width: var(--size-folder-icon);
+  height: var(--size-folder-icon);
   flex-shrink: 0;
   stroke-width: 1.6;
 }
 
 .folder-icon {
   color: var(--color-icon-folder);
-}
-
-.file-icon {
-  color: var(--color-icon-file);
-}
-
-.file-item.active .file-icon {
-  color: var(--color-selected-text);
 }
 
 .node-name {
