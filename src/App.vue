@@ -1,35 +1,19 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-
 import AppHeader from './components/AppHeader.vue'
 import FileList from './components/FileList.vue'
+import FileTabs from './components/FileTabs.vue'
 import CodeViewer from './components/CodeViewer.vue'
 
 import { loadFixtureProject } from './services/fixtureLoader'
+import { useWorkspace } from './composables/useWorkspace'
+import { useFileSearch } from './composables/useFileSearch'
 
 const demoProject = loadFixtureProject()
 
-const selectedPath = ref(
-  demoProject.files.find((file) => file.path === demoProject.entry)?.path ??
-    demoProject.files[0]?.path ??
-    '',
-)
+const { openedFiles, selectedPath, selectedFile, openFile, selectFile, closeFile } =
+  useWorkspace(demoProject)
 
-const keyword = ref('')
-
-const selectedFile = computed(() =>
-  demoProject.files.find((file) => file.path === selectedPath.value),
-)
-
-const normalizedKeyword = computed(() => keyword.value.trim().toLowerCase())
-
-const filteredFiles = computed(() =>
-  demoProject.files.filter(({ path }) => path.toLowerCase().includes(normalizedKeyword.value)),
-)
-
-function selectFile(path: string) {
-  selectedPath.value = path
-}
+const { keyword, searching, filteredFiles } = useFileSearch(demoProject)
 </script>
 
 <template>
@@ -53,12 +37,21 @@ function selectFile(path: string) {
         <FileList
           :files="filteredFiles"
           :selected-path="selectedPath"
-          :searching="normalizedKeyword.length > 0"
-          @select="selectFile"
+          :searching="searching"
+          @select="openFile"
         />
       </aside>
 
-      <CodeViewer :file="selectedFile" />
+      <section class="editor" aria-label="Code workspace">
+        <FileTabs
+          :files="openedFiles"
+          :selected-path="selectedPath"
+          @select="selectFile"
+          @close="closeFile"
+        />
+
+        <CodeViewer :file="selectedFile" class="workspace-viewer" />
+      </section>
     </div>
   </main>
 </template>
@@ -122,6 +115,18 @@ function selectFile(path: string) {
 
 .search-input::placeholder {
   color: var(--color-text-muted);
+}
+
+.editor {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.editor > .workspace-viewer {
+  border: 0;
+  border-radius: 0;
 }
 
 @media (max-width: 768px) {

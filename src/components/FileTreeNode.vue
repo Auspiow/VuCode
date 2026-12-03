@@ -8,7 +8,7 @@ import FileIcon from './FileIcon.vue'
 
 const props = defineProps<{
   node: TreeNode
-  selectedPath: string
+  selectedPath: string | null
   searching: boolean
 }>()
 

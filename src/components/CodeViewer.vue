@@ -75,7 +75,12 @@ watch(
       </div>
     </template>
 
-    <div v-else class="empty-state">No file selected</div>
+    <div v-else class="empty-state">
+      <div>
+        <p class="empty-title">No file opened</p>
+        <p>Select a file from the explorer to start reading.</p>
+      </div>
+    </div>
   </section>
 </template>
 
@@ -164,9 +169,18 @@ watch(
   display: grid;
   min-height: var(--viewer-min-height);
   place-items: center;
+  padding: var(--space-5);
+  text-align: center;
 
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.empty-title {
+  margin-bottom: var(--space-2);
+  color: var(--color-text);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
 }
 
 @media (max-width: 600px) {

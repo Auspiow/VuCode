@@ -7,7 +7,7 @@ import FileTreeNode from './FileTreeNode.vue'
 
 const props = defineProps<{
   files: SourceFile[]
-  selectedPath: string
+  selectedPath: string | null
   searching: boolean
 }>()
 
