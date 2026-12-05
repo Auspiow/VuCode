@@ -1,58 +1,90 @@
 <script setup lang="ts">
+import { ref, shallowRef } from 'vue'
+
 import AppHeader from './components/AppHeader.vue'
-import FileList from './components/FileList.vue'
-import FileTabs from './components/FileTabs.vue'
-import CodeViewer from './components/CodeViewer.vue'
-
+import ProjectWorkspace from './components/ProjectWorkspace.vue'
 import { loadFixtureProject } from './services/fixtureLoader'
-import { useWorkspace } from './composables/useWorkspace'
-import { useFileSearch } from './composables/useFileSearch'
+import type { SourceProject } from './types/project'
 
-const demoProject = loadFixtureProject()
+const exampleProject = loadFixtureProject()
+const project = shallowRef(exampleProject)
+const workspaceKey = ref(0)
+const zipInput = ref<HTMLInputElement | null>(null)
+const importing = ref(false)
+const importError = ref('')
 
-const { openedFiles, selectedPath, selectedFile, openFile, selectFile, closeFile } =
-  useWorkspace(demoProject)
+function openProject(nextProject: SourceProject) {
+  project.value = nextProject
+  workspaceKey.value++
+}
 
-const { keyword, searching, filteredFiles } = useFileSearch(demoProject)
+function loadExample() {
+  importError.value = ''
+  openProject(exampleProject)
+}
+
+async function importZip(event: Event) {
+  const input = event.currentTarget
+  if (!(input instanceof HTMLInputElement) || importing.value) return
+
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+
+  importing.value = true
+  importError.value = ''
+
+  try {
+    const { loadZipProject } = await import('./services/zipProjectLoader')
+    const nextProject = await loadZipProject(file)
+    openProject(nextProject)
+  } catch (error) {
+    importError.value = error instanceof Error ? error.message : 'Could not read the ZIP file.'
+  } finally {
+    importing.value = false
+  }
+}
 </script>
 
 <template>
   <main class="app">
     <AppHeader title="VuCode" description="Explore and understand your codebase." />
 
-    <section class="project-info">
-      <h2>{{ demoProject.name }}</h2>
-      <p>Entry: {{ demoProject.entry }}</p>
+    <section class="project-info" aria-label="Current project">
+      <div class="project-details">
+        <h2>{{ project.name }}</h2>
+        <p>Entry: {{ project.entry }}</p>
+      </div>
+
+      <div class="project-actions">
+        <input
+          ref="zipInput"
+          type="file"
+          accept=".zip,application/zip"
+          :disabled="importing"
+          hidden
+          @change="importZip"
+        />
+
+        <button type="button" :disabled="importing" @click="zipInput?.click()">Import ZIP</button>
+
+        <button
+          v-if="project !== exampleProject"
+          type="button"
+          :disabled="importing"
+          @click="loadExample"
+        >
+          Load example
+        </button>
+      </div>
+
+      <p v-if="importing" class="project-message" role="status">Reading ZIP…</p>
+      <p v-if="importError" class="project-message" role="alert">
+        Import failed. {{ importError }}
+      </p>
     </section>
 
-    <div class="workspace">
-      <aside class="sidebar">
-        <input
-          v-model="keyword"
-          class="search-input"
-          placeholder="Search files..."
-          aria-label="Search files"
-        />
-
-        <FileList
-          :files="filteredFiles"
-          :selected-path="selectedPath"
-          :searching="searching"
-          @select="openFile"
-        />
-      </aside>
-
-      <section class="editor" aria-label="Code workspace">
-        <FileTabs
-          :files="openedFiles"
-          :selected-path="selectedPath"
-          @select="selectFile"
-          @close="closeFile"
-        />
-
-        <CodeViewer :file="selectedFile" class="workspace-viewer" />
-      </section>
-    </div>
+    <ProjectWorkspace :key="workspaceKey" :project="project" />
   </main>
 </template>
 
@@ -64,78 +96,67 @@ const { keyword, searching, filteredFiles } = useFileSearch(demoProject)
 }
 
 .project-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
   padding: var(--space-5) 0;
   border-bottom: 1px solid var(--color-border);
 }
 
-.project-info h2 {
+.project-details {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-details h2 {
   font-family: var(--font-heading);
   font-size: var(--text-xl);
   font-weight: var(--weight-regular);
   line-height: var(--leading-tight);
 }
 
-.project-info p {
+.project-details p {
   margin-top: var(--space-2);
+}
+
+.project-info p {
   font-size: var(--text-xs);
   color: var(--color-text-muted);
 }
 
-.workspace {
-  display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
-  gap: var(--space-5);
-  padding: var(--space-5) 0;
-  align-items: start;
+.project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.sidebar {
-  min-width: 0;
-}
-
-.search-input {
-  width: 100%;
-  padding: var(--space-3);
-  margin-bottom: var(--space-5);
-
-  background: var(--color-surface);
-  color: var(--color-text);
-
+.project-actions button {
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
-
+  background: var(--color-surface);
   font-size: var(--text-xs);
-
-  transition: border-color var(--transition-fast);
 }
 
-.search-input:focus {
-  border-color: var(--color-primary);
+.project-actions button:hover:enabled {
+  background: var(--color-hover);
 }
 
-.search-input::placeholder {
-  color: var(--color-text-muted);
+.project-actions button:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
-.editor {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-}
-
-.editor > .workspace-viewer {
-  border: 0;
-  border-radius: 0;
+.project-message {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 768px) {
   .app {
     padding: 0 var(--space-4);
-  }
-
-  .workspace {
-    grid-template-columns: minmax(0, 1fr);
   }
 }
 </style>

@@ -23,6 +23,9 @@ importers:
       '@lucide/vue':
         specifier: ^1.84.0
         version: 1.84.0(vue@3.5.46(typescript@6.0.3))
+      '@zip.js/zip.js':
+        specifier: 2.25.1
+        version: 2.25.1
       pinia:
         specifier: ^4.0.3
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
@@ -579,6 +582,10 @@ packages:
         optional: true
       vue:
         optional: true
+
+  '@zip.js/zip.js@2.25.1':
+    resolution: {integrity: sha512-/ZRBU5LNmnmj/4SGnvSmYe5UMavqeOg4MvfoMhAr0CRQGpRITwOJ8QD+9ppCIEkuzXJVDz0pIc8ZHCXoKCio1Q==}
+    engines: {bun: '>=0.7.0', deno: '>=1.0.0', node: '>=18.0.0'}
 
   acorn@8.19.0:
     resolution: {integrity: sha512-oJlA3XiRm7Cyk6qFD2Jn8ak9B7jSy0qy00ADO3+8dpT0LSjFihQYv4C02LFCSYJV3Q37xYwwRy5m+IpIiUzqWw==}
@@ -1907,6 +1914,8 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
       vue: 3.5.46(typescript@6.0.3)
+
+  '@zip.js/zip.js@2.25.1': {}
 
   acorn@8.19.0: {}
 
