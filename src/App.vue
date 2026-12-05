@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 
 import AppHeader from './components/AppHeader.vue'
 import ProjectWorkspace from './components/ProjectWorkspace.vue'
 import { loadFixtureProject } from './services/fixtureLoader'
+import { loadFolderProject } from './services/folderProjectLoader'
 import type { SourceProject } from './types/project'
 
 const exampleProject = loadFixtureProject()
 const project = shallowRef(exampleProject)
 const workspaceKey = ref(0)
+const folderInput = ref<HTMLInputElement | null>(null)
 const zipInput = ref<HTMLInputElement | null>(null)
-const importing = ref(false)
+const importStatus = ref('')
+const importing = computed(() => importStatus.value !== '')
 const importError = ref('')
 
 function openProject(nextProject: SourceProject) {
@@ -23,26 +26,57 @@ function loadExample() {
   openProject(exampleProject)
 }
 
-async function importZip(event: Event) {
+async function importProject(status: string, read: () => Promise<SourceProject>) {
+  if (importing.value) return
+
+  importStatus.value = status
+  importError.value = ''
+
+  try {
+    openProject(await read())
+  } catch (error) {
+    importError.value = error instanceof Error ? error.message : 'Could not read the project.'
+  } finally {
+    importStatus.value = ''
+  }
+}
+
+function chooseFolder() {
+  const input = folderInput.value
+  if (!input) return
+
+  if (!('webkitdirectory' in input)) {
+    importError.value = 'Folder selection is unavailable in this browser. Use Import ZIP.'
+    return
+  }
+
+  input.webkitdirectory = true
+  input.click()
+}
+
+function importFolder(event: Event) {
   const input = event.currentTarget
-  if (!(input instanceof HTMLInputElement) || importing.value) return
+  if (!(input instanceof HTMLInputElement)) return
+
+  const files = Array.from(input.files ?? [])
+  input.value = ''
+  if (files.length === 0) return
+
+  void importProject('Reading folder…', () => loadFolderProject(files))
+}
+
+function importZip(event: Event) {
+  const input = event.currentTarget
+  if (!(input instanceof HTMLInputElement)) return
 
   const file = input.files?.[0]
   input.value = ''
   if (!file) return
 
-  importing.value = true
-  importError.value = ''
-
-  try {
+  void importProject('Reading ZIP…', async () => {
     const { loadZipProject } = await import('./services/zipProjectLoader')
-    const nextProject = await loadZipProject(file)
-    openProject(nextProject)
-  } catch (error) {
-    importError.value = error instanceof Error ? error.message : 'Could not read the ZIP file.'
-  } finally {
-    importing.value = false
-  }
+    return loadZipProject(file)
+  })
 }
 </script>
 
@@ -57,6 +91,12 @@ async function importZip(event: Event) {
       </div>
 
       <div class="project-actions">
+        <input ref="folderInput" type="file" :disabled="importing" hidden @change="importFolder" />
+
+        <button type="button" class="open-folder" :disabled="importing" @click="chooseFolder">
+          Open folder
+        </button>
+
         <input
           ref="zipInput"
           type="file"
@@ -78,7 +118,7 @@ async function importZip(event: Event) {
         </button>
       </div>
 
-      <p v-if="importing" class="project-message" role="status">Reading ZIP…</p>
+      <p v-if="importing" class="project-message" role="status">{{ importStatus }}</p>
       <p v-if="importError" class="project-message" role="alert">
         Import failed. {{ importError }}
       </p>
@@ -138,6 +178,11 @@ async function importZip(event: Event) {
   border-radius: var(--radius-md);
   background: var(--color-surface);
   font-size: var(--text-xs);
+}
+
+.project-actions .open-folder {
+  border-color: var(--color-primary);
+  color: var(--color-selected-text);
 }
 
 .project-actions button:hover:enabled {

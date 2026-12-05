@@ -16,7 +16,7 @@ const emit = defineEmits<{
   select: [path: string]
 }>()
 
-const expanded = ref(true)
+const expanded = ref(false)
 
 const isExpanded = computed(() => props.searching || expanded.value)
 
