@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+
 import CodeViewer from './CodeViewer.vue'
+import DependencyInspector from './DependencyInspector.vue'
 import FileList from './FileList.vue'
 import FileTabs from './FileTabs.vue'
 
 import { useFileSearch } from '../composables/useFileSearch'
 import { useWorkspace } from '../composables/useWorkspace'
-import type { SourceProject } from '../types/project'
+import type { AnalysisResult, SourceProject } from '../types/project'
 
 const props = defineProps<{ project: SourceProject }>()
 
@@ -14,6 +17,39 @@ const { openedFiles, selectedPath, selectedFile, openFile, selectFile, closeFile
 )
 
 const { keyword, searching, filteredFiles } = useFileSearch(props.project)
+
+const analysis = shallowRef<AnalysisResult>()
+const analysisError = ref('')
+let worker: Worker | undefined
+
+function stopAnalysis() {
+  worker?.terminate()
+  worker = undefined
+}
+
+function showAnalysisError() {
+  analysisError.value = 'Could not analyze project dependencies.'
+  stopAnalysis()
+}
+
+onMounted(() => {
+  try {
+    worker = new Worker(new URL('../workers/dependencyAnalysis.ts', import.meta.url), {
+      type: 'module',
+    })
+    worker.onmessage = ({ data }: MessageEvent<AnalysisResult>) => {
+      analysis.value = data
+      stopAnalysis()
+    }
+    worker.onerror = showAnalysisError
+    worker.onmessageerror = showAnalysisError
+    worker.postMessage(props.project.files)
+  } catch {
+    showAnalysisError()
+  }
+})
+
+onBeforeUnmount(stopAnalysis)
 </script>
 
 <template>
@@ -44,13 +80,21 @@ const { keyword, searching, filteredFiles } = useFileSearch(props.project)
 
       <CodeViewer :file="selectedFile" class="workspace-viewer" />
     </section>
+
+    <DependencyInspector
+      :path="selectedPath"
+      :analysis="analysis"
+      :error="analysisError"
+      class="workspace-inspector"
+      @select="openFile"
+    />
   </div>
 </template>
 
 <style scoped>
 .workspace {
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--sidebar-width);
   gap: var(--space-5);
   padding: var(--space-5) 0;
   align-items: start;
@@ -92,9 +136,23 @@ const { keyword, searching, filteredFiles } = useFileSearch(props.project)
   border-radius: 0;
 }
 
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+
+  .workspace-inspector {
+    grid-column: 2;
+  }
+}
+
 @media (max-width: 768px) {
   .workspace {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-inspector {
+    grid-column: auto;
   }
 }
 </style>

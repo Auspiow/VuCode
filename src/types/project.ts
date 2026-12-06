@@ -23,3 +23,25 @@ export interface DirectoryNode {
 }
 
 export type FileTreeNode = FileNode | DirectoryNode
+
+export type DependencyKind = 'runtime' | 'type' | 're-export'
+export type Resolution = 'internal' | 'external' | 'unresolved'
+
+export interface ModuleReference {
+  specifier: string
+  kind: DependencyKind
+  typeOnly: boolean
+}
+
+export interface DependencyEdge extends ModuleReference {
+  id: string
+  source: string
+  target: string
+  resolution: Resolution
+}
+
+export interface AnalysisResult {
+  nodes: { id: string; label: string }[]
+  edges: DependencyEdge[]
+  diagnostics: { path: string; message: string }[]
+}

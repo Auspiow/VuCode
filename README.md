@@ -8,6 +8,12 @@ VuCode is an open-source example project designed to help developers learn Vue, 
 
 The goal is to make VuCode both a functional application and a practical learning resource for developers getting started with the modern Vue ecosystem.
 
+## Dependency inspection
+
+Open a file to see its project imports, the files that import it, external modules, and unresolved references. Select a project path in the dependency panel to open that file.
+
+VuCode analyzes static imports and re-exports in JavaScript, TypeScript, and Vue scripts. The resolver checks relative paths and treats `@/` as `src/`. Dynamic imports, CommonJS calls, CSS imports written with `@import`, aliases from project configuration, and paths with query strings or hashes are outside this version's scope.
+
 ## Recommended IDE Setup
 
 [VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
