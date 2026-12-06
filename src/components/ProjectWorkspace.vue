@@ -1,22 +1,35 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 
 import CodeViewer from './CodeViewer.vue'
 import DependencyInspector from './DependencyInspector.vue'
 import FileList from './FileList.vue'
 import FileTabs from './FileTabs.vue'
 
-import { useFileSearch } from '../composables/useFileSearch'
 import { useWorkspace } from '../composables/useWorkspace'
-import type { AnalysisResult, SourceProject } from '../types/project'
+import {
+  MIN_PANE_WIDTH,
+  useWorkspaceResize,
+  type PaneWidths,
+} from '../composables/useWorkspaceResize'
+import type { AnalysisResult, SourceFile, SourceProject } from '../types/project'
 
-const props = defineProps<{ project: SourceProject }>()
+const props = defineProps<{
+  project: SourceProject
+  filteredFiles: SourceFile[]
+  searching: boolean
+}>()
+
+const paneWidths = defineModel<Partial<PaneWidths>>('paneWidths', { required: true })
+const workspace = useTemplateRef<HTMLElement>('workspace')
+const { drag, widths, maxWidths, paneStyles, startDrag, resizeWithKeyboard } = useWorkspaceResize(
+  workspace,
+  paneWidths,
+)
 
 const { openedFiles, selectedPath, selectedFile, openFile, selectFile, closeFile } = useWorkspace(
   props.project,
 )
-
-const { keyword, searching, filteredFiles } = useFileSearch(props.project)
 
 const analysis = shallowRef<AnalysisResult>()
 const analysisError = ref('')
@@ -53,15 +66,8 @@ onBeforeUnmount(stopAnalysis)
 </script>
 
 <template>
-  <div class="workspace">
-    <aside class="sidebar">
-      <input
-        v-model="keyword"
-        class="search-input"
-        placeholder="Search files..."
-        aria-label="Search files"
-      />
-
+  <div ref="workspace" class="workspace" :class="{ 'is-resizing': drag }" :style="paneStyles">
+    <aside id="workspace-files" class="sidebar">
       <FileList
         :files="filteredFiles"
         :selected-path="selectedPath"
@@ -69,6 +75,22 @@ onBeforeUnmount(stopAnalysis)
         @select="openFile"
       />
     </aside>
+
+    <div
+      class="workspace-divider"
+      :class="{ 'is-active': drag?.pane === 'files' }"
+      role="separator"
+      tabindex="0"
+      aria-label="Resize file explorer"
+      aria-controls="workspace-files"
+      aria-orientation="vertical"
+      :aria-valuemin="MIN_PANE_WIDTH"
+      :aria-valuemax="maxWidths.files"
+      :aria-valuenow="widths.files"
+      :aria-valuetext="`${widths.files} pixels`"
+      @pointerdown="startDrag($event, 'files')"
+      @keydown="resizeWithKeyboard($event, 'files')"
+    ></div>
 
     <section class="editor" aria-label="Code workspace">
       <FileTabs
@@ -81,7 +103,24 @@ onBeforeUnmount(stopAnalysis)
       <CodeViewer :file="selectedFile" class="workspace-viewer" />
     </section>
 
+    <div
+      class="workspace-divider"
+      :class="{ 'is-active': drag?.pane === 'dependencies' }"
+      role="separator"
+      tabindex="0"
+      aria-label="Resize dependencies"
+      aria-controls="workspace-dependencies"
+      aria-orientation="vertical"
+      :aria-valuemin="MIN_PANE_WIDTH"
+      :aria-valuemax="maxWidths.dependencies"
+      :aria-valuenow="widths.dependencies"
+      :aria-valuetext="`${widths.dependencies} pixels`"
+      @pointerdown="startDrag($event, 'dependencies')"
+      @keydown="resizeWithKeyboard($event, 'dependencies')"
+    ></div>
+
     <DependencyInspector
+      id="workspace-dependencies"
       :path="selectedPath"
       :analysis="analysis"
       :error="analysisError"
@@ -93,9 +132,12 @@ onBeforeUnmount(stopAnalysis)
 
 <style scoped>
 .workspace {
+  --workspace-divider-width: var(--space-5);
   display: grid;
-  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--sidebar-width);
-  gap: var(--space-5);
+  grid-template-columns:
+    var(--files-pane-width, var(--sidebar-width)) var(--workspace-divider-width)
+    minmax(0, 1fr) var(--workspace-divider-width)
+    var(--dependencies-pane-width, var(--sidebar-width));
   padding: var(--space-5) 0;
   align-items: start;
 }
@@ -104,24 +146,31 @@ onBeforeUnmount(stopAnalysis)
   min-width: 0;
 }
 
-.search-input {
-  width: 100%;
-  padding: var(--space-3);
-  margin-bottom: var(--space-5);
-  background: var(--color-surface);
-  color: var(--color-text);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  font-size: var(--text-xs);
-  transition: border-color var(--transition-fast);
+.workspace-divider {
+  position: relative;
+  align-self: stretch;
+  cursor: col-resize;
+  touch-action: none;
 }
 
-.search-input:focus {
-  border-color: var(--color-primary);
+.workspace-divider::after {
+  position: absolute;
+  inset: 0 calc(50% - 1px);
+  background: transparent;
+  content: '';
+  transition: background var(--transition-fast);
 }
 
-.search-input::placeholder {
-  color: var(--color-text-muted);
+.workspace-divider:hover::after,
+.workspace-divider:focus-visible::after,
+.workspace-divider.is-active::after {
+  background: var(--color-primary);
+}
+
+.workspace.is-resizing,
+.workspace.is-resizing :deep(*) {
+  cursor: col-resize;
+  user-select: none;
 }
 
 .editor {
@@ -139,6 +188,11 @@ onBeforeUnmount(stopAnalysis)
 @media (max-width: 1100px) {
   .workspace {
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+    gap: var(--space-5);
+  }
+
+  .workspace-divider {
+    display: none;
   }
 
   .workspace-inspector {

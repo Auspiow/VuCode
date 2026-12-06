@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 
 import AppHeader from './components/AppHeader.vue'
 import ProjectImport from './components/ProjectImport.vue'
 import ProjectWorkspace from './components/ProjectWorkspace.vue'
+import { useFileSearch } from './composables/useFileSearch'
 import { useProjectImport } from './composables/useProjectImport'
+import type { PaneWidths } from './composables/useWorkspaceResize'
 
 const {
   project,
@@ -18,20 +20,37 @@ const {
   cancel,
 } = useProjectImport()
 
+const { keyword, searching, filteredFiles } = useFileSearch(project)
+const paneWidths = ref<Partial<PaneWidths>>({})
+
+watch(project, () => {
+  keyword.value = ''
+})
+
 onMounted(importExample)
 </script>
 
 <template>
   <main class="app">
-    <AppHeader title="VuCode" description="Explore and understand your codebase." />
-
-    <section class="project-info" aria-label="Current project">
-      <div class="project-details">
+    <AppHeader title="VuCode" description="Explore and understand your codebase.">
+      <section class="project-details" aria-label="Current project">
         <h2>{{ project?.name ?? 'No project loaded' }}</h2>
         <p v-if="project">Entry: {{ project.entry ?? 'Unknown' }}</p>
-      </div>
+      </section>
+    </AppHeader>
+
+    <section class="project-toolbar" aria-label="Project tools">
+      <input
+        v-if="project"
+        v-model="keyword"
+        type="search"
+        class="search-input"
+        placeholder="Search files..."
+        aria-label="Search files"
+      />
 
       <ProjectImport
+        class="toolbar-import"
         :status="status"
         :error="error"
         :has-project="project !== null"
@@ -43,7 +62,14 @@ onMounted(importExample)
       />
     </section>
 
-    <ProjectWorkspace v-if="project" :key="workspaceKey" :project="project" />
+    <ProjectWorkspace
+      v-if="project"
+      :key="workspaceKey"
+      v-model:pane-widths="paneWidths"
+      :project="project"
+      :filtered-files="filteredFiles"
+      :searching="searching"
+    />
   </main>
 </template>
 
@@ -54,17 +80,20 @@ onMounted(importExample)
   padding: 0 var(--space-6);
 }
 
-.project-info {
+.project-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-3) var(--space-5);
   padding: var(--space-5) 0;
   border-bottom: 1px solid var(--color-border);
 }
 
 .project-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -77,14 +106,40 @@ onMounted(importExample)
 }
 
 .project-details p {
-  margin-top: var(--space-2);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
+}
+
+.search-input {
+  width: min(100%, var(--sidebar-width));
+  padding: var(--space-3);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  transition: border-color var(--transition-fast);
+}
+
+.search-input:focus {
+  border-color: var(--color-primary);
+}
+
+.search-input::placeholder {
+  color: var(--color-text-muted);
+}
+
+.toolbar-import {
+  margin-inline-start: auto;
 }
 
 @media (max-width: 768px) {
   .app {
     padding: 0 var(--space-4);
+  }
+
+  .toolbar-import {
+    margin-inline-start: 0;
   }
 }
 </style>
