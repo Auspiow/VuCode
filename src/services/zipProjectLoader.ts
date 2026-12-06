@@ -27,7 +27,7 @@ function projectRoot(files: SourceFile[], archiveName: string): string {
   return looksLikeProjectRoot ? prefix : ''
 }
 
-async function readSource(entry: FileEntry, bytesRemaining: number) {
+async function readSource(entry: FileEntry, bytesRemaining: number, signal?: AbortSignal) {
   const limit = Math.min(MAX_FILE_BYTES, bytesRemaining)
   const limitMessage =
     limit < MAX_FILE_BYTES
@@ -49,13 +49,14 @@ async function readSource(entry: FileEntry, bytesRemaining: number) {
         content += decoder.decode(chunk, { stream: true })
       },
     }),
-    { checkSignature: true },
+    { checkSignature: true, signal },
   )
 
   return { content: content + decoder.decode(), bytesRead }
 }
 
-export async function loadZipProject(file: File): Promise<SourceProject> {
+export async function loadZipProject(file: File, signal?: AbortSignal): Promise<SourceProject> {
+  signal?.throwIfAborted()
   if (!/\.zip$/i.test(file.name)) throw new Error('Choose a .zip file.')
   if (file.size > MAX_ZIP_BYTES) throw new Error('ZIP files must be 25 MiB or smaller.')
 
@@ -67,6 +68,7 @@ export async function loadZipProject(file: File): Promise<SourceProject> {
 
   try {
     for await (const entry of archive.getEntriesGenerator()) {
+      signal?.throwIfAborted()
       entriesRead++
       if (entriesRead > MAX_ENTRIES) throw new Error('The ZIP contains more than 5,000 entries.')
       if (entry.directory || entry.symlink) continue
@@ -79,7 +81,7 @@ export async function loadZipProject(file: File): Promise<SourceProject> {
         throw new Error('The ZIP contains more than 1,000 source files.')
       }
 
-      const { content, bytesRead } = await readSource(entry, bytesRemaining)
+      const { content, bytesRead } = await readSource(entry, bytesRemaining, signal)
       bytesRemaining -= bytesRead
       paths.add(path)
       files.push({ path, content })
@@ -87,6 +89,8 @@ export async function loadZipProject(file: File): Promise<SourceProject> {
   } finally {
     await archive.close()
   }
+
+  signal?.throwIfAborted()
 
   const archiveName = file.name.slice(0, -4)
   const root = projectRoot(files, archiveName)

@@ -5,7 +5,7 @@ export interface SourceFile {
 
 export interface SourceProject {
   name: string
-  entry: string
+  entry: string | null
   files: SourceFile[]
 }
 

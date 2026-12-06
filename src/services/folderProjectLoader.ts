@@ -7,14 +7,20 @@ import {
   sourcePath,
 } from './projectImport'
 
-export async function loadFolderProject(pickedFiles: readonly File[]): Promise<SourceProject> {
+export async function loadFolderProject(
+  pickedFiles: readonly File[],
+  signal?: AbortSignal,
+  onProgress?: (done: number, total: number) => void,
+): Promise<SourceProject> {
+  signal?.throwIfAborted()
+
   const firstPath = pickedFiles[0]?.webkitRelativePath ?? ''
   const rootSeparator = firstPath.indexOf('/')
   if (rootSeparator < 1) throw new Error('Choose a project folder.')
 
   const name = firstPath.slice(0, rootSeparator)
   const prefix = name + '/'
-  const files: SourceFile[] = []
+  const candidates = new Map<string, File>()
   let totalBytes = 0
 
   for (const file of pickedFiles) {
@@ -25,11 +31,11 @@ export async function loadFolderProject(pickedFiles: readonly File[]): Promise<S
     const path = sourcePath(file.webkitRelativePath.slice(prefix.length))
     if (!path) continue
 
+    if (candidates.has(path)) throw new Error(`The folder contains a duplicate file path: ${path}`)
     if (file.size > MAX_FILE_BYTES) {
       throw new Error('A source file exceeds the 512 KiB file limit.')
     }
-
-    if (files.length >= MAX_SOURCE_FILES) {
+    if (candidates.size >= MAX_SOURCE_FILES) {
       throw new Error('The folder contains more than 1,000 source files.')
     }
 
@@ -38,7 +44,21 @@ export async function loadFolderProject(pickedFiles: readonly File[]): Promise<S
       throw new Error('Source files exceed the 10 MiB project limit.')
     }
 
-    files.push({ path, content: await file.text() })
+    candidates.set(path, file)
+  }
+
+  if (candidates.size === 0) throw new Error('No supported source files found.')
+
+  const files: SourceFile[] = []
+  onProgress?.(0, candidates.size)
+
+  for (const [path, file] of candidates) {
+    signal?.throwIfAborted()
+    const content = await file.text()
+    signal?.throwIfAborted()
+
+    files.push({ path, content })
+    onProgress?.(files.length, candidates.size)
   }
 
   return createSourceProject(name, files)
