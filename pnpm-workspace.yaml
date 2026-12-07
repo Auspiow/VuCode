@@ -1,0 +1,3 @@
+allowBuilds:
+  # vue-demi ships with its Vue 3 entry points already configured.
+  vue-demi: false

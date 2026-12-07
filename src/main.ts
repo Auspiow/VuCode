@@ -1,7 +1,7 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
+import { RouterView } from 'vue-router'
 
-import App from './App.vue'
 import router from './router'
 
 // Fonts
@@ -13,7 +13,7 @@ import '@fontsource-variable/jetbrains-mono'
 // Global styles
 import './assets/styles/global.css'
 
-const app = createApp(App)
+const app = createApp(RouterView)
 
 app.use(createPinia())
 app.use(router)

@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 
 import CodeViewer from './CodeViewer.vue'
+import DependencyGraph from './DependencyGraph.vue'
 import DependencyInspector from './DependencyInspector.vue'
 import FileList from './FileList.vue'
 import FileTabs from './FileTabs.vue'
@@ -27,9 +28,7 @@ const { drag, widths, maxWidths, paneStyles, startDrag, resizeWithKeyboard } = u
   paneWidths,
 )
 
-const { openedFiles, selectedPath, selectedFile, openFile, selectFile, closeFile } = useWorkspace(
-  props.project,
-)
+const { openedFiles, selectedPath, selectedFile, openFile, closeFile } = useWorkspace(props.project)
 
 const analysis = shallowRef<AnalysisResult>()
 const analysisError = ref('')
@@ -92,16 +91,25 @@ onBeforeUnmount(stopAnalysis)
       @keydown="resizeWithKeyboard($event, 'files')"
     ></div>
 
-    <section class="editor" aria-label="Code workspace">
-      <FileTabs
-        :files="openedFiles"
+    <div class="workspace-main">
+      <DependencyGraph
+        :analysis="analysis"
         :selected-path="selectedPath"
-        @select="selectFile"
-        @close="closeFile"
+        :error="analysisError"
+        @select="openFile"
       />
 
-      <CodeViewer :file="selectedFile" class="workspace-viewer" />
-    </section>
+      <section class="editor" aria-label="Code workspace">
+        <FileTabs
+          :files="openedFiles"
+          :selected-path="selectedPath"
+          @select="openFile"
+          @close="closeFile"
+        />
+
+        <CodeViewer :file="selectedFile" class="workspace-viewer" />
+      </section>
+    </div>
 
     <div
       class="workspace-divider"
@@ -171,6 +179,12 @@ onBeforeUnmount(stopAnalysis)
 .workspace.is-resizing :deep(*) {
   cursor: col-resize;
   user-select: none;
+}
+
+.workspace-main {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-4);
 }
 
 .editor {

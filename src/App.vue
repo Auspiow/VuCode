@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 
 import AppHeader from './components/AppHeader.vue'
 import ProjectImport from './components/ProjectImport.vue'
@@ -22,9 +23,24 @@ const {
 
 const { keyword, searching, filteredFiles } = useFileSearch(project)
 const paneWidths = ref<Partial<PaneWidths>>({})
+const resettingFileQuery = ref(false)
+const route = useRoute()
+const router = useRouter()
 
-watch(project, () => {
+watch(project, async (nextProject) => {
   keyword.value = ''
+
+  // Keep initial deep links but reset the file query when the project changes later.
+  if ((!nextProject || workspaceKey.value > 1) && 'file' in route.query) {
+    const query = { ...route.query }
+    delete query.file
+    resettingFileQuery.value = true
+    try {
+      await router.replace({ query, hash: route.hash })
+    } finally {
+      resettingFileQuery.value = false
+    }
+  }
 })
 
 onMounted(importExample)
@@ -63,7 +79,7 @@ onMounted(importExample)
     </section>
 
     <ProjectWorkspace
-      v-if="project"
+      v-if="project && !resettingFileQuery"
       :key="workspaceKey"
       v-model:pane-widths="paneWidths"
       :project="project"
