@@ -67,7 +67,7 @@ const diagnostics = computed(
                 v-if="row.edge.resolution === 'internal'"
                 type="button"
                 class="dependency-row dependency-link"
-                :title="row.edge.specifier"
+                :title="row.label"
                 @click="emit('select', row.label)"
               >
                 <FileIcon :path="row.label" />
@@ -121,9 +121,9 @@ const diagnostics = computed(
 
 .inspector-body {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
   max-height: 70vh;
-  padding: var(--space-4);
+  padding: var(--space-3);
   overflow: auto;
 }
 
@@ -172,6 +172,12 @@ const diagnostics = computed(
 .inspector-message {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.dependency-link .dependency-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dependency-kind,

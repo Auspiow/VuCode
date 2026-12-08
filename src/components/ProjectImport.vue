@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import ToolbarDropdown from './ToolbarDropdown.vue'
 
-defineProps<{ status: string; error: string; hasProject: boolean }>()
+defineProps<{ busy: boolean; hasProject: boolean }>()
 
 const emit = defineEmits<{
   folder: [files: File[]]
@@ -18,6 +19,11 @@ const folderSupported = ref(false)
 onMounted(() => {
   folderSupported.value = 'webkitdirectory' in document.createElement('input')
 })
+
+function runAction(close: () => void, action: () => void) {
+  close()
+  action()
+}
 
 function onFolderChange(event: Event) {
   const input = event.currentTarget
@@ -39,63 +45,52 @@ function onZipChange(event: Event) {
 </script>
 
 <template>
-  <div class="project-import">
-    <div class="project-actions">
-      <template v-if="folderSupported">
-        <input ref="folderInput" type="file" webkitdirectory hidden @change="onFolderChange" />
-        <button class="open-folder" type="button" @click="folderInput?.click()">Open folder</button>
-      </template>
+  <ToolbarDropdown>
+    <template #label>Project</template>
+    <template #default="{ close }">
+      <div class="project-actions">
+        <template v-if="folderSupported">
+          <input ref="folderInput" type="file" webkitdirectory hidden @change="onFolderChange" />
+          <button type="button" @click="runAction(close, () => folderInput?.click())">
+            Open folder
+          </button>
+        </template>
 
-      <input
-        ref="zipInput"
-        type="file"
-        accept=".zip,application/zip"
-        hidden
-        @change="onZipChange"
-      />
-      <button type="button" @click="zipInput?.click()">Import ZIP</button>
-      <button type="button" @click="emit('example')">Load example</button>
-      <button v-if="hasProject" type="button" @click="emit('clear')">Clear project</button>
-      <button v-if="status" type="button" @click="emit('cancel')">Cancel</button>
-    </div>
-
-    <p v-if="status" role="status">{{ status }}</p>
-    <p v-if="error" role="alert">Import failed. {{ error }}</p>
-  </div>
+        <input
+          ref="zipInput"
+          type="file"
+          accept=".zip,application/zip"
+          hidden
+          @change="onZipChange"
+        />
+        <button type="button" @click="runAction(close, () => zipInput?.click())">Import ZIP</button>
+        <button type="button" @click="runAction(close, () => emit('example'))">Load example</button>
+        <button v-if="hasProject" type="button" @click="runAction(close, () => emit('clear'))">
+          Clear project
+        </button>
+        <button v-if="busy" type="button" @click="runAction(close, () => emit('cancel'))">
+          Cancel import
+        </button>
+      </div>
+    </template>
+  </ToolbarDropdown>
 </template>
 
 <style scoped>
-.project-import {
-  min-width: 0;
-}
-
 .project-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
+  display: grid;
+  min-width: 144px;
 }
 
 .project-actions button {
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  font-size: var(--text-xs);
-}
-
-.project-actions .open-folder {
-  border-color: var(--color-primary);
-  color: var(--color-selected-text);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  text-align: left;
 }
 
 .project-actions button:hover {
   background: var(--color-hover);
-}
-
-.project-import p {
-  margin-top: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  overflow-wrap: anywhere;
 }
 </style>

@@ -9,6 +9,7 @@ type ProjectReader = (signal: AbortSignal) => Promise<SourceProject>
 export function useProjectImport() {
   const project = shallowRef<SourceProject | null>(null)
   const workspaceKey = ref(0)
+  const isExample = ref(false)
   const label = ref('')
   const progress = ref<{ done: number; total: number } | null>(null)
   const error = ref('')
@@ -27,7 +28,7 @@ export function useProjectImport() {
     error.value = ''
   }
 
-  async function run(message: string, read: ProjectReader) {
+  async function run(message: string, read: ProjectReader, example = false) {
     cancel()
     const controller = new AbortController()
     const { signal } = controller
@@ -39,6 +40,7 @@ export function useProjectImport() {
       if (signal.aborted) return
 
       project.value = nextProject
+      isExample.value = example
       workspaceKey.value++
     } catch (cause) {
       if (signal.aborted) return
@@ -69,7 +71,7 @@ export function useProjectImport() {
   }
 
   function importExample() {
-    return run('Loading example…', loadFixtureProject)
+    return run('Loading example…', loadFixtureProject, true)
   }
 
   function clearProject() {
@@ -81,6 +83,7 @@ export function useProjectImport() {
 
   return {
     project,
+    isExample,
     workspaceKey,
     status,
     error,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 
 import type { FileTreeNode as TreeNode } from '../types/project'
 
@@ -10,19 +10,19 @@ const props = defineProps<{
   node: TreeNode
   selectedPath: string | null
   searching: boolean
+  collapsedPaths: ReadonlySet<string>
 }>()
 
 const emit = defineEmits<{
   select: [path: string]
+  toggle: [path: string]
 }>()
 
-const expanded = ref(false)
-
-const isExpanded = computed(() => props.searching || expanded.value)
+const isExpanded = computed(() => props.searching || !props.collapsedPaths.has(props.node.path))
 
 function toggleDirectory() {
   if (!props.searching) {
-    expanded.value = !expanded.value
+    emit('toggle', props.node.path)
   }
 }
 </script>
@@ -55,7 +55,9 @@ function toggleDirectory() {
           :node="child"
           :selected-path="selectedPath"
           :searching="searching"
+          :collapsed-paths="collapsedPaths"
           @select="emit('select', $event)"
+          @toggle="emit('toggle', $event)"
         />
       </ul>
     </template>
@@ -65,6 +67,7 @@ function toggleDirectory() {
       class="tree-item file-item"
       :class="{ active: node.path === selectedPath }"
       :aria-current="node.path === selectedPath ? 'true' : undefined"
+      :title="node.path"
       @click="emit('select', node.path)"
     >
       <span class="tree-chevron-spacer" aria-hidden="true"></span>
@@ -86,10 +89,11 @@ function toggleDirectory() {
 .tree-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
 
   width: 100%;
-  padding: var(--space-1) var(--space-2);
+  min-height: 24px;
+  padding: 2px var(--space-1);
 
   border: 0;
   border-left: 2px solid transparent;
@@ -128,8 +132,8 @@ function toggleDirectory() {
 }
 
 .tree-icon {
-  width: var(--size-folder-icon);
-  height: var(--size-folder-icon);
+  width: 15px;
+  height: 15px;
   flex-shrink: 0;
   stroke-width: 1.6;
 }
@@ -140,7 +144,14 @@ function toggleDirectory() {
 
 .node-name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-item :deep(.file-type-icon) {
+  width: 15px;
+  height: 15px;
 }
 
 .file-item.active {
@@ -152,9 +163,7 @@ function toggleDirectory() {
 .tree-children {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
-
-  margin: 0 0 0 var(--space-2);
+  margin: 0 0 0 var(--space-1);
   padding: 0 0 0 var(--space-2);
 
   list-style: none;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, shallowRef } from 'vue'
-import { Handle, Position, VueFlow, type VueFlowStore } from '@vue-flow/core'
+import { computed, ref, shallowRef, watch } from 'vue'
+import { BaseEdge, Handle, Position, VueFlow, type VueFlowStore } from '@vue-flow/core'
 import '@vue-flow/core/dist/style.css'
 
 import type { AnalysisResult } from '../types/project'
@@ -10,15 +10,29 @@ const props = defineProps<{
   analysis?: AnalysisResult
   selectedPath: string | null
   error: string
+  active: boolean
 }>()
 const emit = defineEmits<{ select: [path: string] }>()
 
 const MAX_GRAPH_FILES = 200
 const tooLarge = computed(() => (props.analysis?.nodes.length ?? 0) > MAX_GRAPH_FILES)
 const flow = shallowRef<VueFlowStore>()
+const canvasOpened = ref(false)
 
 // Vue Flow owns the node positions. Selection only changes the rendered classes.
 const graph = computed(() => (props.analysis && !tooLarge.value ? toGraph(props.analysis) : null))
+watch(
+  () => props.active && Boolean(graph.value?.nodes.length),
+  (ready) => {
+    if (ready) canvasOpened.value = true
+  },
+  { immediate: true },
+)
+
+function loopPath(sourceX: number, sourceY: number, targetX: number, targetY: number) {
+  return `M ${sourceX} ${sourceY} C ${sourceX + 60} ${sourceY}, ${targetX} ${targetY - 90}, ${targetX} ${targetY}`
+}
+
 const relatedPaths = computed(() => {
   const paths = new Set<string>()
   for (const { source, target } of graph.value?.edges ?? []) {
@@ -54,24 +68,32 @@ const relatedPaths = computed(() => {
     </p>
     <p v-else-if="!graph?.nodes.length" class="graph-message">No files to display.</p>
 
-    <div v-else class="graph-canvas">
+    <div v-else-if="canvasOpened && graph" class="graph-canvas">
       <VueFlow
         :nodes="graph.nodes"
         :edges="graph.edges"
         fit-view-on-init
         :min-zoom="0.05"
         :max-zoom="2"
+        :node-drag-threshold="4"
         :nodes-connectable="false"
         :nodes-focusable="false"
         :edges-focusable="false"
         :edges-updatable="false"
         :elements-selectable="false"
         :delete-key-code="null"
+        :zoom-on-double-click="false"
+        default-marker-color="var(--color-text-muted)"
         @init="flow = $event"
-        @node-click="emit('select', $event.node.id)"
       >
         <template #node-default="{ id }">
-          <Handle type="target" :position="Position.Top" />
+          <template
+            v-for="position in [Position.Top, Position.Right, Position.Bottom, Position.Left]"
+            :key="position"
+          >
+            <Handle :id="position" type="target" :position="position" />
+            <Handle :id="position" type="source" :position="position" />
+          </template>
           <button
             type="button"
             class="graph-node"
@@ -79,13 +101,16 @@ const relatedPaths = computed(() => {
             :aria-current="id === selectedPath ? 'true' : undefined"
             :title="id"
             @click.stop="emit('select', id)"
-            @keydown.enter.prevent.stop="emit('select', id)"
-            @keydown.space.prevent
-            @keyup.space.prevent.stop="emit('select', id)"
           >
             <span>{{ id }}</span>
           </button>
-          <Handle type="source" :position="Position.Bottom" />
+        </template>
+        <template #edge-loop="{ id, sourceX, sourceY, targetX, targetY, markerEnd }">
+          <BaseEdge
+            :id="id"
+            :path="loopPath(sourceX, sourceY, targetX, targetY)"
+            :marker-end="markerEnd"
+          />
         </template>
       </VueFlow>
     </div>
@@ -141,7 +166,7 @@ const relatedPaths = computed(() => {
 }
 
 .graph-canvas {
-  height: clamp(300px, 42vh, 460px);
+  height: clamp(420px, 65vh, 720px);
   background: radial-gradient(circle, var(--color-border) 1px, transparent 1px) 0 0 / 16px 16px;
   color: var(--color-text-muted);
 }
@@ -156,16 +181,34 @@ const relatedPaths = computed(() => {
   pointer-events: none;
 }
 
+/* Separate arrows that run in opposite directions between the same two nodes. */
+.graph-canvas :deep(:is(.vue-flow__handle-top.target, .vue-flow__handle-bottom.source)) {
+  left: calc(50% + 9px);
+}
+
+.graph-canvas :deep(:is(.vue-flow__handle-top.source, .vue-flow__handle-bottom.target)) {
+  left: calc(50% - 9px);
+}
+
+.graph-canvas :deep(:is(.vue-flow__handle-left.target, .vue-flow__handle-right.source)) {
+  top: calc(50% + 9px);
+}
+
+.graph-canvas :deep(:is(.vue-flow__handle-left.source, .vue-flow__handle-right.target)) {
+  top: calc(50% - 9px);
+}
+
 .graph-node {
   display: grid;
-  width: 248px;
-  min-height: 48px;
+  width: 208px;
+  height: 58px;
   align-items: center;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-text-muted);
   border-radius: var(--radius-md);
   background: var(--color-surface);
   color: var(--color-text);
+  font-size: var(--text-xs);
   text-align: left;
   cursor: inherit;
 }
@@ -175,7 +218,7 @@ const relatedPaths = computed(() => {
   overflow: hidden;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
 }
 
 .graph-node:hover,
@@ -188,5 +231,11 @@ const relatedPaths = computed(() => {
   background: var(--color-selected-bg);
   color: var(--color-selected-text);
   box-shadow: inset 3px 0 var(--color-primary);
+}
+
+@media (max-width: 768px) {
+  .graph-canvas {
+    height: clamp(320px, 56vh, 500px);
+  }
 }
 </style>

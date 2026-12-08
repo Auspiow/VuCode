@@ -2,6 +2,7 @@
   "name": "vucode",
   "version": "0.0.0",
   "private": true,
+  "packageManager": "pnpm@12.23.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,6 +10,8 @@
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "format": "prettier --write --experimental-cli src/"
   },
   "dependencies": {
@@ -36,6 +39,7 @@
     "prettier": "3.9.6",
     "vite": "^8.2.2",
     "vite-plugin-vue-devtools": "^8.2.1",
+    "vitest": "4.1.12",
     "vue-tsc": "^3.3.11"
   },
   "engines": {

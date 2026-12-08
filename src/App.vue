@@ -3,6 +3,7 @@ import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AppHeader from './components/AppHeader.vue'
+import FileTypeFilter from './components/FileTypeFilter.vue'
 import ProjectImport from './components/ProjectImport.vue'
 import ProjectWorkspace from './components/ProjectWorkspace.vue'
 import { useFileSearch } from './composables/useFileSearch'
@@ -11,6 +12,7 @@ import type { PaneWidths } from './composables/useWorkspaceResize'
 
 const {
   project,
+  isExample,
   workspaceKey,
   status,
   error,
@@ -21,14 +23,15 @@ const {
   cancel,
 } = useProjectImport()
 
-const { keyword, searching, filteredFiles } = useFileSearch(project)
+const { keyword, selectedExtensions, fileTypes, searching, filteredFiles, reset } =
+  useFileSearch(project)
 const paneWidths = ref<Partial<PaneWidths>>({})
 const resettingFileQuery = ref(false)
 const route = useRoute()
 const router = useRouter()
 
 watch(project, async (nextProject) => {
-  keyword.value = ''
+  reset()
 
   // Keep initial deep links but reset the file query when the project changes later.
   if ((!nextProject || workspaceKey.value > 1) && 'file' in route.query) {
@@ -48,27 +51,11 @@ onMounted(importExample)
 
 <template>
   <main class="app">
-    <AppHeader title="VuCode" description="Explore and understand your codebase.">
-      <section class="project-details" aria-label="Current project">
-        <h2>{{ project?.name ?? 'No project loaded' }}</h2>
-        <p v-if="project">Entry: {{ project.entry ?? 'Unknown' }}</p>
-      </section>
-    </AppHeader>
+    <AppHeader title="VuCode" description="Explore and understand your codebase." />
 
     <section class="project-toolbar" aria-label="Project tools">
-      <input
-        v-if="project"
-        v-model="keyword"
-        type="search"
-        class="search-input"
-        placeholder="Search files..."
-        aria-label="Search files"
-      />
-
       <ProjectImport
-        class="toolbar-import"
-        :status="status"
-        :error="error"
+        :busy="Boolean(status)"
         :has-project="project !== null"
         @folder="importFolder"
         @zip="importZip"
@@ -76,6 +63,24 @@ onMounted(importExample)
         @clear="clearProject"
         @cancel="cancel"
       />
+
+      <h2 class="project-name" :title="project?.name">
+        {{ project?.name ?? 'No project loaded' }}
+      </h2>
+
+      <div v-if="project" class="file-search">
+        <input
+          v-model="keyword"
+          type="search"
+          class="search-input"
+          placeholder="Search files..."
+          aria-label="Search files"
+        />
+        <FileTypeFilter v-model="selectedExtensions" :types="fileTypes" />
+      </div>
+
+      <p v-if="status" class="import-message" role="status">{{ status }}</p>
+      <p v-if="error" class="import-message" role="alert">Import failed. {{ error }}</p>
     </section>
 
     <ProjectWorkspace
@@ -83,6 +88,7 @@ onMounted(importExample)
       :key="workspaceKey"
       v-model:pane-widths="paneWidths"
       :project="project"
+      :is-example="isExample"
       :filtered-files="filteredFiles"
       :searching="searching"
     />
@@ -97,38 +103,40 @@ onMounted(importExample)
 }
 
 .project-toolbar {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) min(49%, 352px);
   align-items: center;
-  gap: var(--space-3) var(--space-5);
-  padding: var(--space-5) 0;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--color-border);
 }
 
-.project-details {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-4);
-  min-width: 0;
+.project-name {
+  overflow: hidden;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: var(--weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.import-message {
+  grid-column: 1 / -1;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
   overflow-wrap: anywhere;
 }
 
-.project-details h2 {
-  font-family: var(--font-heading);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-regular);
-  line-height: var(--leading-tight);
-}
-
-.project-details p {
-  font-size: var(--text-xs);
-  color: var(--color-text-muted);
+.file-search {
+  display: flex;
+  gap: var(--space-2);
 }
 
 .search-input {
-  width: min(100%, var(--sidebar-width));
-  padding: var(--space-3);
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  padding: var(--space-1) var(--space-2);
   background: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
@@ -145,17 +153,19 @@ onMounted(importExample)
   color: var(--color-text-muted);
 }
 
-.toolbar-import {
-  margin-inline-start: auto;
-}
-
 @media (max-width: 768px) {
   .app {
     padding: 0 var(--space-4);
   }
+}
 
-  .toolbar-import {
-    margin-inline-start: 0;
+@media (max-width: 620px) {
+  .project-toolbar {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .file-search {
+    grid-column: 1 / -1;
   }
 }
 </style>

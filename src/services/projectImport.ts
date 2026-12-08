@@ -1,4 +1,5 @@
 import type { SourceFile, SourceProject } from '../types/project'
+import { getFileExtension, supportedSourceExtensions } from '../utils/fileExtensions'
 
 export const MAX_FILE_BYTES = 512 * 1024
 export const MAX_PROJECT_BYTES = 10 * 1024 * 1024
@@ -14,8 +15,7 @@ const ignoredDirectories = new Set([
 ])
 const sensitiveName =
   /(^|[._-])(secrets?|credentials?|passwords?|private[._-]?keys?)([._-]|$)|^tokens?\.(jsonc?|ya?ml|toml|txt)$/i
-const textExtension =
-  /\.(vue|tsx?|jsx?|[cm][jt]s|css|scss|less|jsonc?|html?|mdx?|txt|ya?ml|toml|lock)$/i
+const textExtensions = new Set(supportedSourceExtensions)
 
 const entryCandidates = [
   'src/main.ts',
@@ -41,7 +41,7 @@ export function sourcePath(filename: string): string | undefined {
     parts.some((part) => !part || part.startsWith('.') || /[:\u0000-\u001f]/.test(part)) ||
     directories.some((part) => ignoredDirectories.has(part.toLowerCase())) ||
     sensitiveName.test(name) ||
-    !textExtension.test(name)
+    !textExtensions.has(getFileExtension(name))
   ) {
     return undefined
   }

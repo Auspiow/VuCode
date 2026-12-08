@@ -23,7 +23,10 @@ export function useWorkspaceResize(
   savedWidths: Ref<Partial<PaneWidths>>,
 ) {
   const availableWidth = ref(0)
-  const defaultWidth = ref(0)
+  const defaultWidths = shallowRef<PaneWidths>({
+    files: MIN_PANE_WIDTH,
+    dependencies: MIN_PANE_WIDTH,
+  })
   const drag = shallowRef<Drag>()
   let observer: ResizeObserver | undefined
 
@@ -32,7 +35,10 @@ export function useWorkspaceResize(
     if (!element) return
 
     const style = getComputedStyle(element)
-    defaultWidth.value = Number.parseFloat(style.getPropertyValue('--sidebar-width'))
+    defaultWidths.value = {
+      files: Number.parseFloat(style.getPropertyValue('--files-pane-default')),
+      dependencies: Number.parseFloat(style.getPropertyValue('--dependencies-pane-default')),
+    }
     const dividerWidth = Number.parseFloat(style.getPropertyValue('--workspace-divider-width'))
     const measure = () => {
       availableWidth.value = element.clientWidth - 2 * dividerWidth
@@ -54,11 +60,11 @@ export function useWorkspaceResize(
 
   const widths = computed(() => {
     const files = clampWidth(
-      savedWidths.value.files ?? defaultWidth.value,
+      savedWidths.value.files ?? defaultWidths.value.files,
       sideBudget.value - MIN_PANE_WIDTH,
     )
     const dependencies = clampWidth(
-      savedWidths.value.dependencies ?? defaultWidth.value,
+      savedWidths.value.dependencies ?? defaultWidths.value.dependencies,
       sideBudget.value - files,
     )
     return { files, dependencies }

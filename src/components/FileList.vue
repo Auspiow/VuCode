@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, reactive } from 'vue'
 
 import type { SourceFile } from '../types/project'
 import { buildFileTree } from '../services/fileTreeBuilder'
@@ -16,12 +16,17 @@ const emit = defineEmits<{
 }>()
 
 const tree = computed(() => buildFileTree(props.files))
+const collapsedPaths = reactive(new Set<string>())
+
+function toggleDirectory(path: string) {
+  if (!collapsedPaths.delete(path)) collapsedPaths.add(path)
+}
 </script>
 
 <template>
   <section class="file-list">
     <div class="file-list-header">
-      <h2>Project Files</h2>
+      <h2>Files</h2>
       <span>{{ files.length }} files</span>
     </div>
 
@@ -32,7 +37,9 @@ const tree = computed(() => buildFileTree(props.files))
         :node="node"
         :selected-path="selectedPath"
         :searching="searching"
+        :collapsed-paths="collapsedPaths"
         @select="emit('select', $event)"
+        @toggle="toggleDirectory"
       />
     </ul>
 
@@ -50,7 +57,7 @@ const tree = computed(() => buildFileTree(props.files))
   justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-1);
 }
 
 .file-list-header h2 {
@@ -71,7 +78,6 @@ const tree = computed(() => buildFileTree(props.files))
 .tree-root {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
 
   margin: 0;
   padding: 0;
