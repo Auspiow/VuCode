@@ -200,6 +200,7 @@ onBeforeUnmount(stopAnalysis)
         <DependencyGraph
           v-if="graphOpened"
           :analysis="analysis"
+          :entry-path="project.entry"
           :selected-path="selectedPath"
           :error="analysisError"
           :active="activeView === 'graph'"

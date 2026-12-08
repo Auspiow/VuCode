@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { downloadAnalysis, serializeAnalysis } from '../src/services/analysisExporter'
 import { analyzeDependencies } from '../src/services/dependencyAnalyzer'
 import { parseModuleReferences } from '../src/services/importParser'
-import { toGraph } from '../src/utils/graphAdapter'
+import { createDependencyGraph, toGraph } from '../src/utils/graphAdapter'
 
 describe('dependency analysis', () => {
   it('ignores comments and string literals', () => {
@@ -38,10 +38,10 @@ describe('dependency analysis', () => {
     ])
 
     expect(result.edges).toHaveLength(5)
-    expect(toGraph(result).edges).toMatchObject([
-      { source: 'a.ts', target: 'b.ts', sourceHandle: 'bottom', targetHandle: 'top' },
+    expect(toGraph(createDependencyGraph(result, null), 'project', null).edges).toMatchObject([
+      { source: 'a.ts', target: 'b.ts', sourceHandle: 'right', targetHandle: 'left' },
       { source: 'a.ts', target: 'a.ts', type: 'loop' },
-      { source: 'b.ts', target: 'a.ts', sourceHandle: 'top', targetHandle: 'bottom' },
+      { source: 'b.ts', target: 'a.ts', sourceHandle: 'left', targetHandle: 'right' },
     ])
   })
 

@@ -8,6 +8,11 @@ VuCode is a browser-based source code explorer for learning Vue, Vite, TypeScrip
 
 The goal is to make VuCode both a functional application and a practical learning resource for developers getting started with the modern Vue ecosystem.
 
+## Screenshots
+
+![](./images/1.png)
+![](./images/2.png)
+
 ## Project Setup
 
 Use Node.js 22.18+ from the 22 release line or Node.js 24.12+, and pnpm 12.23.0.
