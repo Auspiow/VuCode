@@ -10,7 +10,12 @@ The goal is to make VuCode both a functional application and a practical learnin
 
 ## Screenshots
 
+Code
+
 ![](./images/1.png)
+
+Dependence Graph
+
 ![](./images/2.png)
 
 ## Project Setup
