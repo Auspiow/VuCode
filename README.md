@@ -1,6 +1,7 @@
 # VuCode
 
-> Currently in the process of design and implementation
+> [!NOTE]
+> Currently in the process of design and implementation, I'll add guide book lately, thanks for starring this repo!
 
 **Learn Vue by building something real with AI.**
 
